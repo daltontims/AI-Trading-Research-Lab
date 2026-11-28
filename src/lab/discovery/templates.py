@@ -44,6 +44,19 @@ def entry_signal(kind: str, df, x: float, ctx: dict | None = None) -> np.ndarray
         if kind == "vix_spike":                      # VIX jumps x times above its prior 10-day average
             vix = asof_daily(df["ts"], ctx["IDX_VIX"])
             return vix / ind.shift(ind.sma(vix, 10), 1) > x
+        if kind == "narrow_range":                   # today's high-low range is the narrowest of x bars
+            rng = df["high"].to_numpy() - df["low"].to_numpy()
+            return rng <= ind.rolling_min(rng, int(x))
+        if kind == "gap_down":                       # opened more than x ATRs below yesterday's close
+            h, lo = df["high"].to_numpy(), df["low"].to_numpy()
+            a = ind.shift(ind.atr(h, lo, c, 20), 1)
+            return (df["open"].to_numpy() - ind.shift(c, 1)) / a < -x
+        if kind == "yield_drop":                     # 10-year Treasury yield fell more than x% in 5 days
+            y = asof_daily(df["ts"], ctx["IDX_TNX"])
+            return y / ind.shift(y, 5) - 1 < -x / 100
+        if kind == "dollar_drop":                    # US dollar index fell more than x% in 5 days
+            d = asof_daily(df["ts"], ctx["DXY"])
+            return d / ind.shift(d, 5) - 1 < -x / 100
         if kind == "vix_backwardation":              # short-term fear above 3-month fear (VIX / VIX3M > x)
             return asof_daily(df["ts"], ctx["IDX_VIX"]) / asof_daily(df["ts"], ctx["IDX_VIX3M"]) > x
         if kind == "rsi2_low":                       # short-term oversold
@@ -136,6 +149,19 @@ ENTRIES = {
                                    "the VIX is above x times the 3-month VIX (acute fear)", ("IDX_VIX", "IDX_VIX3M")),
 }
 
+# Batch D5-04 onward: volatility-pattern and cross-asset (rates, dollar) entries.
+ENTRIES.update({
+    "narrow_range": EntryKind("narrow_range", (4, 7, 10), "volatility", ("hold_bars", "close_above_ma"),
+                              "today's high-low range is the narrowest of the last x bars"),
+    "gap_down": EntryKind("gap_down", (0.5, 1.0, 1.5), "mean_reversion", ("hold_bars", "close_above_ma"),
+                          "the bar opened more than x ATRs below the previous close"),
+    "yield_drop": EntryKind("yield_drop", (3.0, 5.0, 8.0), "macro", ("hold_bars", "close_above_ma"),
+                            "the 10-year Treasury yield fell more than x% over 5 days", ("IDX_TNX",)),
+    "dollar_drop": EntryKind("dollar_drop", (1.0, 1.5, 2.0), "macro", ("hold_bars", "close_above_ma"),
+                             "the US dollar index fell more than x% over 5 days", ("DXY",)),
+})
+VOL_MACRO_ENTRIES = ("narrow_range", "gap_down", "yield_drop", "dollar_drop")
+
 # The entries of the first batches (D5-01, D5-02); later batches choose their own.
 CORE_ENTRIES = ("rsi2_low", "n_day_low", "down_streak", "drop_z", "ibs_low", "n_day_high", "ma_cross_up")
 VIX_ENTRIES = ("vix_spike", "vix_backwardation")
@@ -151,7 +177,7 @@ FILTERS = {"none": "no trend filter", "up": "only above the 200-bar average",
            "down": "only below the 200-bar average"}
 
 # Event-study horizon (bars) used to screen each entry family before any backtest.
-HORIZON = {"mean_reversion": 5, "trend": 20}
+HORIZON = {"mean_reversion": 5, "trend": 20, "volatility": 5, "macro": 5}
 
 _CLASSES: dict[tuple, type] = {}
 

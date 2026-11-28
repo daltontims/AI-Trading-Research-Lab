@@ -198,3 +198,13 @@ Batches now follow a named plan of (market, bar size, entry kinds). `core_daily`
 on BTC/ETH/SOL 1-hour and 4-hour bars (families tagged with the bar size), and two new VIX entries on the 14 ETFs
 (VIX spike vs. its 10-day average; VIX/VIX3M backwardation). Rule strategies can now read daily context series;
 the template module changed, so the code hash of every rule strategy changed (logic of the core entries did not).
+
+## D-029 — Batch D5-04: volatility, gap and cross-asset (rates, dollar) entries (2026-11-28, weekly run)
+First automatic weekly batch. D5-01..03 covered price-pattern pullbacks/breakouts and the VIX; what failed was
+mostly overfitting (PBO), the Deflated Sharpe and walk-forward, and costs on hourly crypto. D5-04 tests four
+entry types not tried before, each with one tuned threshold, on daily bars: narrowest range in x days
+(volatility compression), opening gap below the prior close larger than x ATRs, a 5-day drop of the 10-year
+Treasury yield beyond x%, and a 5-day drop of the dollar index beyond x%. Plan `vol_gap_macro`: all four on the
+14 ETFs, narrow range also on BTC/ETH/SOL daily; same exits, filters, pooled screen and gates as before (354 ideas).
+Context series are taken as of each day's close (known before the next open). Synthetic test bars gained an
+optional overnight-gap setting (`path_bars(gap_vol=...)`, default off) so gap rules can be tested.

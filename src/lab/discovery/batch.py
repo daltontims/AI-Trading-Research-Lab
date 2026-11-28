@@ -50,6 +50,9 @@ PLANS = {
     # D5-03: core entries on crypto hourly and 4-hour bars; fear-index entries on US ETFs, daily.
     "crypto_intraday_vix": [(c, tf, T.CORE_ENTRIES) for c in CRYPTO for tf in ("1h", "4h")]
                            + [(s, "1d", T.VIX_ENTRIES) for s in EQUITY],
+    # D5-04: volatility pattern + gaps + rates/dollar moves on US ETFs; narrow range also on crypto (daily).
+    "vol_gap_macro": [(s, "1d", T.VOL_MACRO_ENTRIES) for s in EQUITY]
+                     + [(c, "1d", ("narrow_range",)) for c in CRYPTO],
 }
 
 

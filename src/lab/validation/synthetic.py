@@ -23,11 +23,12 @@ T0 = datetime(2018, 1, 1, tzinfo=timezone.utc)
 
 def path_bars(seed: int, n: int, *, phi: float = 0.0, vol: float = 0.004, substeps: int = 60,
               step: timedelta = timedelta(hours=1), start: datetime = T0, p0: float = 100.0,
-              volume: float = 1e7) -> pl.DataFrame:
+              volume: float = 1e7, gap_vol: float = 0.0) -> pl.DataFrame:
     """n bars whose bar returns follow AR(1) with coefficient phi (phi=0: random walk, no edge).
 
     Returns are demeaned (zero drift). Within each bar the log price follows a Brownian bridge
-    from the open to the close; high/low are the path extremes.
+    from the open to the close; high/low are the path extremes. gap_vol > 0 adds zero-mean
+    overnight gaps between one bar's close and the next bar's open (daily equity-like data).
     """
     rng = np.random.default_rng(seed)
     e = rng.normal(0.0, vol * np.sqrt(1 - phi**2) if abs(phi) < 1 else vol, n)
@@ -42,6 +43,10 @@ def path_bars(seed: int, n: int, *, phi: float = 0.0, vol: float = 0.004, subste
     s = np.arange(1, k + 1) / k
     bridge = w - s * w[:, -1:] + s * r[:, None]                 # ends exactly at r
     lo_open = np.log(p0) + np.concatenate([[0.0], np.cumsum(r)[:-1]])
+    if gap_vol > 0:
+        g = rng.normal(0.0, gap_vol, n)
+        g[0] = 0.0
+        lo_open = lo_open + np.cumsum(g - g.mean() * (np.arange(n) > 0))
     path = lo_open[:, None] + bridge
     o = np.exp(lo_open)
     c = np.exp(path[:, -1])

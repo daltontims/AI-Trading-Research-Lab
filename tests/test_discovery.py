@@ -25,8 +25,9 @@ def daily(seed, n=2500, phi=0.0):
 def vix_lake():
     """Synthetic VIX / VIX3M daily series in the (per-test, isolated) data lake."""
     out = {}
-    for j, s in enumerate(("IDX_VIX", "IDX_VIX3M")):
-        df = path_bars(50 + j, 2600, vol=0.06, step=timedelta(days=1), p0=20.0)
+    for j, s in enumerate(("IDX_VIX", "IDX_VIX3M", "IDX_TNX", "DXY")):
+        df = path_bars(50 + j, 2600, vol=(0.06, 0.06, 0.02, 0.005)[j], step=timedelta(days=1),
+                       p0=(20.0, 20.0, 40.0, 100.0)[j])
         lake.write_chunk(lake.DatasetKey("macro", "yahoo", s, "bars_1d"), "all", schemas.conform(df, "bars"))
         out[s] = df
     return out
@@ -41,7 +42,7 @@ def all_rules():
 
 @pytest.mark.parametrize("entry,filt,ex", list(all_rules()))
 def test_rule_templates_have_no_lookahead_and_trade(entry, filt, ex, vix_lake):
-    df = daily(1)
+    df = path_bars(1, 2500, vol=0.012, step=timedelta(days=1), gap_vol=0.006)   # with overnight gaps
     data = MarketData(["SPY"], "1d", {"SPY": df}, market="equity")
     cls = T.rule_strategy(entry, filt, ex)
     assert T.strategy_from_name(cls.name) is cls
@@ -128,3 +129,32 @@ def test_vix_entries_screen_with_context_and_find_planted_effect(vix_lake):
     null = screen.screen_symbol(("SPY", df, list(T.FILTERS), T.VIX_ENTRIES, vix_lake))
     assert min(t.p_value for t in null) > 1e-3
     assert len(vix) == 2600
+
+
+def _plant_rebound(df, mask, size=0.004):
+    """Lift whole bars (all of open/high/low/close, as overnight gaps) by +size per session for the
+    5 sessions after each signal, so the market rises after the signal while each bar keeps its shape."""
+    import polars as pl
+    boost = np.zeros(df.height)
+    for i in np.flatnonzero(mask):
+        boost[i + 2: i + 6] += size
+    f = np.exp(np.cumsum(boost))
+    return df.with_columns(**{k: pl.Series(df[k].to_numpy() * f) for k in ("open", "high", "low", "close")})
+
+
+@pytest.mark.parametrize("entry", T.VOL_MACRO_ENTRIES)
+def test_new_entries_find_planted_effect_and_reject_luck(entry, vix_lake):
+    e = T.ENTRIES[entry]
+    df = path_bars(9, 2600, vol=0.012, step=timedelta(days=1), gap_vol=0.006)
+    x = e.grid[0]
+    mask = np.nan_to_num(T.entry_signal(entry, df, x, vix_lake).astype(float)).astype(bool)
+    assert mask.sum() > 25, f"{entry} fires too rarely on test data"
+    planted = _plant_rebound(df, mask)
+    hit = screen.event_test(planted, entry, "none", "X", x, ctx=vix_lake)
+    assert hit.p_value < 1e-3, hit
+    tests = []
+    for seed in range(10):
+        null = path_bars(600 + seed, 2600, vol=0.012, step=timedelta(days=1), gap_vol=0.006)
+        tests += screen.screen_symbol(("N", null, list(T.FILTERS), (entry,), vix_lake))
+    q = stats.bh_adjusted([t.p_value for t in tests])
+    assert (q < 0.05).sum() == 0

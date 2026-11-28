@@ -44,6 +44,7 @@ lets through ≤ 1% (in practice none); a planted mean-reversion effect is found
 |---|---|---|---|
 | `core_daily` | 14 ETFs + 3 coins, daily bars | the 7 core entries | D5-01, D5-02 |
 | `crypto_intraday_vix` | BTC, ETH, SOL on 1-hour and 4-hour bars; 14 ETFs daily | core entries on crypto; on ETFs two **fear-index** entries: the VIX jumps x times above its 10-day average, or the VIX is above x times the 3-month VIX (VIX3M) | D5-03 |
+| `vol_gap_macro` | 14 ETFs daily (BTC, ETH, SOL daily for narrow range only) | today's range is the narrowest of x days · opened more than x ATRs below yesterday's close · the 10-year Treasury yield fell more than x% in 5 days · the dollar index fell more than x% in 5 days | D5-04 |
 
 The fear-index entries read the VIX close of the same day (known before the next open, where orders fill). On
 hourly bars, "x bars" means x hours, and the 200-bar trend filter is about 8 days. Crypto pays US retail costs
