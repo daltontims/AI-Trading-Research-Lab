@@ -46,6 +46,9 @@
   Don't use the task's manual "run now": it spawns a repo-less session; message the standing session.
   If that branch is merged/renamed, update the scheduled task's prompt. 3-month evaluation after
   2027-02-17. NEVER add live trading without explicit permission.
+- 2026-12-03: owner asked to STOP the daily paper runs. Scheduled tasks "Paper trading daily run" and
+  "Paper trading backup run" are DISABLED (not deleted). Do not run `lab paper run` or re-enable them unless
+  the owner asks. At that point H4-17 still held 3 SPY @ 738.41 with a sell (opg) queued for the 2026-12-03 open.
 - Paper fixes (D-024): partial-entry top-ups use "day" market orders; backup scheduled task "Paper trading
   backup run" at 09:05 New York repeats the daily run only if the 08:40 one left no journal entry.
 - Phase 5 discovery engine (D-025..D-028, docs/DISCOVERY.md): generated rule ideas, pooled event-study screen with
