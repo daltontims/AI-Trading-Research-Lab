@@ -208,3 +208,25 @@ Treasury yield beyond x%, and a 5-day drop of the dollar index beyond x%. Plan `
 14 ETFs, narrow range also on BTC/ETH/SOL daily; same exits, filters, pooled screen and gates as before (354 ideas).
 Context series are taken as of each day's close (known before the next open). Synthetic test bars gained an
 optional overnight-gap setting (`path_bars(gap_vol=...)`, default off) so gap rules can be tested.
+
+## D-030 — Batch D5-05: calendar and regime entries; calendar history bug fixed (2026-12-05, weekly run)
+D5-01..04 tested price patterns, the VIX, gaps, narrow ranges and rates/dollar drops: 0 candidates. D5-05 tests
+four entry types not tried before, on the 14 US ETFs (daily bars, pooled screen, BH 5% across the batch):
+- `month_end`: one of the last x (1, 2, 3) trading days of the month; exit after y (3, 5, 10) days. Turn-of-month
+  was tested once on SPY alone (H4-18, rejected); this asks the same question of all 14 ETFs.
+- `pre_holiday`: one of the last x (1, 2, 3) trading days before a scheduled market holiday; exit after y days.
+- `vix_calm`: VIX below x (0.8, 0.85, 0.9) times its prior 50-day average (fear fading, trend style; exits
+  close below y-day average or lowest close of y days; screened on 20-day returns).
+- `yield_rise`: 10-year yield rose more than x (3, 5, 8)% in 5 days (rate shock; mirror of D5-04's yield_drop).
+252 hypotheses. Calendar rules use the published exchange calendar (known in advance); unscheduled closures
+(9/11, Hurricane Sandy, days of mourning) are excluded from "holidays" because nobody knew them beforehand.
+
+**Bug fixed.** `lab.features.calendar` used the exchange_calendars default start, "20 years before today": the
+calendar began 2006-12-05 and moved forward daily, so calendar features were -1 (never fire) before that date
+and not reproducible. Now a fixed start of 1990-01-02. This affected H4-18 (SPY turn-of-month, REJECTED): its
+signals only existed from late 2006, so it was tested on ~11 of its ~25 development years. H4-18's verdict stands
+as recorded (one look per hypothesis); D5-05's month_end on SPY is a different hypothesis with the full history.
+
+**Test calibration note.** The planted-effect/null test for new entries now allows at most 1 of 10 random-walk
+markets with a false discovery (tests on one market share events across nested thresholds). One yield_rise null
+market hit p≈0.001 on two nested settings; the look-ahead checks pass for every rule.

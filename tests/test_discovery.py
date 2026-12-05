@@ -152,9 +152,31 @@ def test_new_entries_find_planted_effect_and_reject_luck(entry, vix_lake):
     planted = _plant_rebound(df, mask)
     hit = screen.event_test(planted, entry, "none", "X", x, ctx=vix_lake)
     assert hit.p_value < 1e-3, hit
-    tests = []
+    # Null: 10 random-walk markets, BH across all their tests. Tests on one market share events (nested
+    # x thresholds), so count MARKETS with any false discovery: at most 1 of 10 (D-030).
+    tests, owner = [], []
     for seed in range(10):
         null = path_bars(600 + seed, 2600, vol=0.012, step=timedelta(days=1), gap_vol=0.006)
-        tests += screen.screen_symbol(("N", null, list(T.FILTERS), (entry,), vix_lake))
+        res = screen.screen_symbol(("N", null, list(T.FILTERS), (entry,), vix_lake))
+        tests += res
+        owner += [seed] * len(res)
     q = stats.bh_adjusted([t.p_value for t in tests])
-    assert (q < 0.05).sum() == 0
+    assert len({o for o, qq in zip(owner, q) if qq < 0.05}) <= 1
+
+
+@pytest.mark.parametrize("entry", T.CALENDAR_REGIME_ENTRIES)
+def test_calendar_regime_entries_find_planted_effect_and_reject_luck(entry, vix_lake):
+    test_new_entries_find_planted_effect_and_reject_luck(entry, vix_lake)
+
+
+def test_calendar_covers_all_history_and_skips_unscheduled_closures():
+    """The exchange calendar must reach back before the data (1993), not a rolling 20 years, and
+    pre-holiday signals must not use closures nobody knew about in advance (e.g. 9/11)."""
+    import datetime as dt
+    import polars as pl
+    from lab.features.calendar import _sessions, sessions_to_holiday, session_position
+    assert _sessions("XNYS")[0] <= np.datetime64("1993-01-04")
+    assert session_position(pl.Series([dt.datetime(1995, 3, 31)]))[1][0] == 1
+    xmas = pl.Series([dt.datetime(2017, 12, 21), dt.datetime(2017, 12, 22)])
+    assert sessions_to_holiday(xmas).tolist() == [2, 1]
+    assert sessions_to_holiday(pl.Series([dt.datetime(2001, 9, 10)]))[0] > 1

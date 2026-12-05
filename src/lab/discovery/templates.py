@@ -18,6 +18,7 @@ from dataclasses import dataclass
 import numpy as np
 
 from lab.engine.strategy import ContextStrategy, asof_daily
+from lab.features import calendar as cal
 from lab.features import indicators as ind
 
 
@@ -57,6 +58,18 @@ def entry_signal(kind: str, df, x: float, ctx: dict | None = None) -> np.ndarray
         if kind == "dollar_drop":                    # US dollar index fell more than x% in 5 days
             d = asof_daily(df["ts"], ctx["DXY"])
             return d / ind.shift(d, 5) - 1 < -x / 100
+        if kind == "month_end":                      # one of the last x sessions of the month
+            left = cal.session_position(df["ts"])[1]
+            return (left >= 1) & (left <= x)
+        if kind == "pre_holiday":                    # one of the last x sessions before a market holiday
+            d = cal.sessions_to_holiday(df["ts"])
+            return (d >= 1) & (d <= x)
+        if kind == "vix_calm":                       # VIX below x times its prior 50-day average
+            vix = asof_daily(df["ts"], ctx["IDX_VIX"])
+            return vix / ind.shift(ind.sma(vix, 50), 1) < x
+        if kind == "yield_rise":                     # 10-year Treasury yield rose more than x% in 5 days
+            y = asof_daily(df["ts"], ctx["IDX_TNX"])
+            return y / ind.shift(y, 5) - 1 > x / 100
         if kind == "vix_backwardation":              # short-term fear above 3-month fear (VIX / VIX3M > x)
             return asof_daily(df["ts"], ctx["IDX_VIX"]) / asof_daily(df["ts"], ctx["IDX_VIX3M"]) > x
         if kind == "rsi2_low":                       # short-term oversold
@@ -162,6 +175,19 @@ ENTRIES.update({
 })
 VOL_MACRO_ENTRIES = ("narrow_range", "gap_down", "yield_drop", "dollar_drop")
 
+# Batch D5-05 onward: calendar (scheduled, known in advance) and regime entries.
+ENTRIES.update({
+    "month_end": EntryKind("month_end", (1, 2, 3), "calendar", ("hold_bars",),
+                           "it is one of the last x trading days of the month"),
+    "pre_holiday": EntryKind("pre_holiday", (1, 2, 3), "calendar", ("hold_bars",),
+                             "it is one of the last x trading days before a market holiday"),
+    "vix_calm": EntryKind("vix_calm", (0.8, 0.85, 0.9), "trend", ("close_below_ma", "n_day_low_exit"),
+                          "the VIX is below x times its prior 50-day average (fear fading)", ("IDX_VIX",)),
+    "yield_rise": EntryKind("yield_rise", (3.0, 5.0, 8.0), "macro", ("hold_bars", "close_above_ma"),
+                            "the 10-year Treasury yield rose more than x% over 5 days", ("IDX_TNX",)),
+})
+CALENDAR_REGIME_ENTRIES = ("month_end", "pre_holiday", "vix_calm", "yield_rise")
+
 # The entries of the first batches (D5-01, D5-02); later batches choose their own.
 CORE_ENTRIES = ("rsi2_low", "n_day_low", "down_streak", "drop_z", "ibs_low", "n_day_high", "ma_cross_up")
 VIX_ENTRIES = ("vix_spike", "vix_backwardation")
@@ -177,7 +203,7 @@ FILTERS = {"none": "no trend filter", "up": "only above the 200-bar average",
            "down": "only below the 200-bar average"}
 
 # Event-study horizon (bars) used to screen each entry family before any backtest.
-HORIZON = {"mean_reversion": 5, "trend": 20, "volatility": 5, "macro": 5}
+HORIZON = {"mean_reversion": 5, "trend": 20, "volatility": 5, "macro": 5, "calendar": 5}
 
 _CLASSES: dict[tuple, type] = {}
 

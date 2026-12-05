@@ -53,6 +53,8 @@ PLANS = {
     # D5-04: volatility pattern + gaps + rates/dollar moves on US ETFs; narrow range also on crypto (daily).
     "vol_gap_macro": [(s, "1d", T.VOL_MACRO_ENTRIES) for s in EQUITY]
                      + [(c, "1d", ("narrow_range",)) for c in CRYPTO],
+    # D5-05: calendar (month end, pre-holiday) and regime (VIX calm, yield rise) entries on US ETFs, daily.
+    "calendar_regime": [(s, "1d", T.CALENDAR_REGIME_ENTRIES) for s in EQUITY],
 }
 
 
