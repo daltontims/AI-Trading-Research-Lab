@@ -1,5 +1,11 @@
 # Handoff notes (read first when resuming)
 
+> **PROJECT ENDED by the owner on 2026-12-07.** All its scheduled tasks are DISABLED (not deleted):
+> "Paper trading daily run", "Paper trading backup run", "Weekly discovery research batch". Do no further
+> research, paper runs or orders, and do not re-enable anything, unless the owner explicitly restarts the project.
+> Final state: 5 discovery batches (2,454 ideas) + 21 Phase 4 hypotheses; one VALIDATED strategy (H4-17, SPY RSI2).
+> Paper account at the end: equity $99,943.89, 3 SPY @ 738.41 still held, no open orders.
+
 ## Project rules (from the owner)
 - Simulation only. Never place live trades, connect brokerage accounts, transfer
   funds, buy data, or change account settings without explicit permission.

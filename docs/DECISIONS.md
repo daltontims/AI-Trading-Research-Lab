@@ -230,3 +230,9 @@ as recorded (one look per hypothesis); D5-05's month_end on SPY is a different h
 **Test calibration note.** The planted-effect/null test for new entries now allows at most 1 of 10 random-walk
 markets with a false discovery (tests on one market share events across nested thresholds). One yield_rise null
 market hit p≈0.001 on two nested settings; the look-ahead checks pass for every rule.
+
+## D-031 — Project ended by the owner (2026-12-07)
+The owner asked to end the project. The weekly research scheduled task was disabled (the daily and backup paper
+runs were already disabled on 2026-12-03). Nothing was deleted: code, data ingestors, registry, reports and the
+scheduled tasks remain so the project can be restarted. The paper account still holds 3 SPY (simulated money);
+no open orders.
